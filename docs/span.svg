@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="298" viewBox="0 0 1000 298" role="img" aria-labelledby="title desc">
+  <title id="title">RTU Witness: one exception, two possible register maps</title>
+  <desc id="desc">A read spans offset 99 and 100. In world A only offset 99 exists. In world B neither exists. Both can result in exception 02.</desc>
+  <rect x="1" y="1" width="998" height="296" rx="19" fill="#103234"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <g fill="#a6e9dc" font-family="Consolas, monospace" font-weight="bold" font-size="15" letter-spacing="2">
+      <text x="32" y="42">READ HOLDING REGISTERS</text>
+      <text x="506" y="42">TWO MAPS FIT THE EVIDENCE</text>
+    </g>
+    <g font-family="Consolas, monospace" font-size="21" font-weight="bold">
+      <text x="33" y="94" fill="#c1d2cf">TX</text>
+      <text x="90" y="94" fill="#ffce96">01 03</text>
+      <text x="178" y="94" fill="#ffffff">00 63 00 02</text>
+      <text x="340" y="94" fill="#a6e9dc">34 15</text>
+      <text x="33" y="139" fill="#c1d2cf">RX</text>
+      <text x="90" y="139" fill="#ffce96">01 83</text>
+      <text x="178" y="139" fill="#ffffff">02</text>
+      <text x="221" y="139" fill="#a6e9dc">C0 F1</text>
+    </g>
+    <path d="M462 32v157M32 208h936" stroke="#3e6161"/>
+    <g font-size="17" fill="#d8ece6">
+      <text x="32" y="180">Exception 02 · Illegal data address</text>
+      <text x="515" y="113">Map A</text><text x="515" y="170">Map B</text>
+    </g>
+    <g font-size="16" fill="#c4dad7" text-anchor="middle">
+      <text x="691" y="75">Offset 99</text><text x="873" y="75">Offset 100</text>
+    </g>
+    <rect x="610" y="86" width="162" height="41" rx="8" fill="#b9efdc"/>
+    <g fill="#4a4234" stroke="#b38d60" stroke-dasharray="5 4">
+      <rect x="792" y="86" width="162" height="41" rx="8"/>
+      <rect x="610" y="144" width="162" height="41" rx="8"/>
+      <rect x="792" y="144" width="162" height="41" rx="8"/>
+    </g>
+    <g fill="#ffcc96" font-size="17" text-anchor="middle" font-weight="bold">
+      <text x="691" y="113" fill="#123b35">Present</text><text x="873" y="113">Absent</text>
+      <text x="691" y="171">Absent</text><text x="873" y="171">Absent</text>
+    </g>
+    <text x="32" y="260" font-weight="bold" font-size="24" fill="#fff">The span failed. That does not tell you which offset failed.</text>
+  </g>
+</svg>

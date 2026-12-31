@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RTU Witness · Modbus trace lab</title>
+<style>
+:root{--paper:#f6f6f0;--ink:#122f30;--muted:#566968;--rule:#d8dfd8;--dark:#0f3032;--teal:#056c61;--mint:#9cede0;--orange:#ed7539;--mono:Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:white;border:1px solid #c6d0c9;border-radius:9px;padding:9px 14px;font-size:14px;line-height:1.3;font-weight:600}
+button:hover{border-color:var(--teal);color:var(--teal);background:#eef8f2}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #21998c;outline-offset:2px}
+svg{flex:none;vertical-align:middle}
+.wrap{max-width:1220px;margin:auto;padding:0 36px}
+.bar,.spread,.brand,.actions,.tag,.line,.pill,.pager{display:flex;align-items:center;gap:10px}
+.spread{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);background:#fcfdf9}
+.bar{height:72px;justify-content:space-between}
+.brand{font-size:23px;letter-spacing:-.85px;font-weight:750}
+.mark{background:var(--dark);border-radius:10px;width:39px;height:39px}
+.brand small,.tag,.kicker,.pill,.line>span,.meter{font:600 11px/1.4 var(--mono);letter-spacing:1.3px;text-transform:uppercase}
+.brand small{border-left:1px solid #c6d0ca;padding-left:14px;margin-left:4px;color:var(--muted)}
+.tag{font-size:11px;color:var(--teal);letter-spacing:1px;margin-right:10px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.solid{background:var(--teal);color:white;border-color:var(--teal)}
+.solid:hover{background:#064f49;color:#fff}
+main.wrap{display:grid;grid-template-columns:229px minmax(0,1fr);gap:36px;margin:32px auto}
+aside{padding-right:19px;border-right:1px solid var(--rule)}
+.kicker{display:block;font-size:12px;color:var(--teal);letter-spacing:1.5px}
+aside>.kicker{margin:5px 0 15px 10px;color:var(--muted)}
+#menu{display:grid;gap:5px}
+#menu button{font:500 14px/1.35 'Segoe UI',Arial,sans-serif;justify-content:start;text-align:left;border:1px solid transparent;background:none;padding:12px 9px;gap:8px;color:#3b5050}
+#menu span{color:#73837d;font:12px var(--mono);letter-spacing:.05em}
+#menu button:hover{background:#e9efe6}
+#menu button[aria-current]{background:#dceee6;color:#045d53;font-weight:650}
+#menu button[aria-current] span{color:#126b61;font-weight:bold}
+#menu button[aria-current]:after{content:"";width:6px;height:6px;background:var(--teal);border-radius:50%;margin-left:auto;flex:none}
+aside p,footer{font-size:13px;line-height:1.6;color:var(--muted)}
+aside p{margin:22px 8px;border-top:1px solid var(--rule);padding-top:17px}
+#mobile{display:none}
+section{min-width:0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.1vw,44px);letter-spacing:-.045em;line-height:1.15;margin:6px 0 22px;font-weight:680}
+.pager{gap:6px}
+.pager button,.close{width:35px;height:34px;padding:0;font-size:21px;font-weight:400}
+.meter{font-size:12px;color:var(--muted);margin-right:8px}
+.scope{background:var(--dark);border-radius:17px;padding:21px 25px 16px;color:white;position:relative;overflow:hidden}
+.scope .kicker{color:#b5cfca;font-size:11px}
+.pill{font-size:11px;line-height:1.2;letter-spacing:.6px;color:var(--mint);padding:6px 9px;background:#214748;border-radius:6px}
+.pill.warn{color:#ffbc91}
+.trace{margin:16px 0 19px;display:grid;gap:9px}
+.line{align-items:baseline}
+.line>span{color:#bbd5d1;min-width:34px}
+.bytes{display:flex;gap:5px;flex-wrap:wrap;max-height:152px;overflow:auto;padding:2px 0}
+.bytes b{display:flex;align-items:center;justify-content:center;min-width:40px;height:40px;font:600 19px var(--mono);color:#fdfffc;border:1px solid #446467;background:#204246;border-radius:7px}
+.bytes b.crc{margin-left:5px;background:#164e4f;color:var(--mint);border-color:#2a6f6d}
+.bytes b.crc+b.crc{margin-left:0}
+.bytes b.bad{color:#ffbc91;background:#533c33;border-color:#86573f}
+.bytes b.head{color:#ffcd92;background:#434735;border-color:#6d6947}
+.bytes b:nth-child(2){margin-right:5px}
+.bytes .empty{font:14px/40px var(--mono);color:#ffcd92}
+.traceinfo{border-top:1px solid #385457;padding-top:14px;align-items:baseline;gap:16px;flex-wrap:wrap}
+#fact{color:#fbffff;font-size:15px;line-height:1.4;letter-spacing:.08px;font-weight:500}
+#values{max-height:60px;overflow:auto;font:14px/1.6 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+.pair{margin:20px 0 13px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.world{border-radius:13px;border:1px solid var(--rule);background:#fff;padding:17px 20px}
+.world .kicker{font-size:11px;display:flex;align-items:center;gap:9px}
+.world .kicker:before{content:'';width:8px;height:8px;background:#06776a;border-radius:50%}
+.world:nth-child(2) .kicker{color:#a14217}
+.world:nth-child(2) .kicker:before{background:var(--orange)}
+.world p{font-weight:510;font-size:16px;line-height:1.45;margin-top:9px}
+.next{padding:14px 18px;background:#e6eee4;display:flex;gap:13px;border-radius:12px;align-items:center;font-size:14px}
+.next strong{margin-right:6px}
+.rule{margin-top:20px;padding:16px 1px;border-top:1px solid var(--rule);gap:14px}
+.rule p{font-size:13px;color:var(--muted);margin-top:4px}
+.rule h2{font-size:17px;font-weight:650;letter-spacing:-.3px}
+.rule button{flex:none}
+.custom{margin:18px 0;line-height:1.7}
+.mini{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+dialog{width:min(610px,94vw);max-height:90dvh;overflow:auto;border:none;color:var(--ink);border-radius:18px;padding:25px 27px;background:#fff;box-shadow:0 24px 76px #08232344}
+dialog::backdrop{background:#0d2629a8}
+dialog h2{font-size:24px;letter-spacing:-.5px}
+dialog p{margin:13px 0;font-size:14px}
+dialog p strong{display:block;color:var(--teal)}
+dialog form{margin-top:15px;display:grid;gap:13px}
+dialog label{font-size:14px;display:block;font-weight:600}
+textarea,input:not([type=checkbox]),select{padding:11px;border:1px solid #bdcbc4;border-radius:7px;width:100%;background:#f8faf7}
+textarea,input:not([type=checkbox]){display:block;font:15px/1.5 var(--mono);resize:vertical;margin-top:6px}
+input[type=checkbox]{accent-color:var(--teal)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#error{color:#982e10;margin:0}
+.proof{font:12px/1.65 var(--mono);overflow-wrap:anywhere;color:#e4f0e8;border-radius:9px;padding:14px;background:var(--dark);white-space:pre-wrap}
+.proof b{display:block;color:var(--mint);margin-top:5px}
+.copy{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:950px){main.wrap{gap:19px;grid-template-columns:194px minmax(0,1fr);margin-top:24px}.wrap{padding:0 22px}aside{padding-right:9px}#menu button{font-size:13px;padding:11px 6px}.bytes b{min-width:32px;height:35px;font-size:16px}.brand small{display:none}.scope{padding:18px}}
+@media(max-width:745px){main.wrap{display:block}.wrap{padding:0 16px}.bar{height:62px}.brand{font-size:20px}.mark{width:33px;height:33px}.tag,aside,#counter{display:none}#mobile{display:block;width:calc(100% - 90px);font-size:14px;font-weight:600;padding:8px}.casehead>.kicker{display:none}h1{margin:18px 0;font-size:30px}.scope{padding:16px 14px}.trace{margin:14px 0}.line>span{min-width:22px}.line{gap:5px}.bytes{gap:3px}.bytes b{min-width:clamp(23px,6.9vw,36px);font-size:clamp(14px,3.55vw,17px);height:32px;border-radius:5px}.bytes b.crc{margin-left:2px}.bytes b:nth-child(2){margin-right:2px}.pair{grid-template-columns:1fr;gap:10px;margin:12px 0}.world{padding:14px}.world p{margin-top:6px;font-size:15px}.rule{align-items:start;flex-direction:column}.rule button{width:100%}.next{padding:13px}.next svg{display:none}.scope .kicker,.pill{font-size:10px}.solid{font-size:13px}.traceinfo{gap:6px}dialog{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 24h6V12h6v16h6V16h10" stroke="#aceddc" fill="none" stroke-width="2.8" stroke-linejoin="round"/><circle cx="32" cy="26" r="2.5" fill="#ffb465"/></svg>
+    RTU Witness <small>Modbus trace lab</small>
+  </div>
+  <div class="actions"><span class="tag">Local only</span><button class="solid" id="paste"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5H3v13h14V5h-3M7 2h6v5H7zM7 11h6m-6 3h4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Paste frames</button></div>
+</div></header>
+<main class="wrap">
+<aside><div class="kicker">Case library</div><nav id="menu" aria-label="Example traces"></nav>
+<p>Ten synthetic traces. Two possible explanations for each. Which fact would tell them apart?</p></aside>
+<section>
+<div class="spread casehead"><div id="caseTag" class="kicker"></div>
+<select id="mobile" aria-label="Select trace"></select>
+<div class="pager"><span class="meter" id="counter"></span><button id="prev" aria-label="Previous case">←</button><button id="next" aria-label="Next case">→</button></div></div>
+<h1 id="question" aria-live="polite"></h1>
+<div class="scope">
+  <div class="spread"><div class="kicker" id="capture">RTU · hex bytes</div><span class="pill" id="check"></span></div>
+  <div class="trace">
+    <div class="line"><span>TX</span><div id="tx" class="bytes"></div></div>
+    <div class="line"><span>RX</span><div id="rx" class="bytes"></div></div>
+  </div>
+  <div class="spread traceinfo"><p id="fact"></p><div id="values"></div></div>
+</div>
+<div id="worlds" class="pair">
+  <div class="world"><div class="kicker">Possible world A</div><p id="a"></p></div>
+  <div class="world"><div class="kicker">Possible world B</div><p id="b"></p></div>
+</div>
+<div id="manual" class="custom" hidden><b>Evidence limit</b><p id="limit"></p></div>
+<div class="next"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#086658" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v8m-4-4h8"/></svg><div><strong>What would settle it?</strong><span id="missing"></span></div></div>
+<div class="rule spread"><div><h2 id="heading"></h2><p>Knolo V5 · The receipt covers rule retrieval, not the device or the diagnosis.</p></div><button id="showRule">Rule &amp; receipt <span aria-hidden="true">↗</span></button></div>
+</section>
+</main>
+<dialog id="edit" aria-labelledby="editTitle">
+<div class="spread"><h2 id="editTitle">Inspect a read exchange</h2><button class="close" data-close aria-label="Close input">×</button></div>
+<p class="mini">One delimited FC03 / FC04 request and one response, including both CRC bytes. No serial port, storage or upload. Avoid sensitive data.</p>
+<form id="input">
+<label>TX · request<textarea id="txIn" rows="2" maxlength="2048" required spellcheck="false"></textarea></label>
+<label><input type="checkbox" id="none"> No reply in the capture</label>
+<label id="rxWrap">RX · response<textarea id="rxIn" rows="2" maxlength="2048" required spellcheck="false"></textarea></label>
+<label id="windowWrap" hidden>Observation window (ms)<input type="number" min="1" step="1" id="ms" value="120"></label>
+<div id="timingWrap"><label><input type="checkbox" id="timing"> Include a measured end-to-start gap</label>
+<div id="timingFields" class="inputs" hidden><label>Bit/s<input id="baud" type="number" min="1" step="1" value="9600"></label><label>Gap (µs)<input id="us" type="number" min="0" step="1" value="3000"></label></div></div>
+<p id="error" role="alert" hidden></p>
+<button class="solid" type="submit">Inspect locally</button>
+</form></dialog>
+<dialog id="card" aria-labelledby="cardTitle">
+<div class="spread"><div class="kicker">Knolo · Evidence card</div><button class="close" data-close aria-label="Close receipt">×</button></div>
+<h2 id="cardTitle"></h2>
+<p><strong>Evidence</strong><span id="evidence"></span></p>
+<p><strong>Limit</strong><span id="constraint"></span></p>
+<p><strong>Next check</strong><span id="nextCheck"></span></p>
+<p id="ref" class="mini"></p>
+<div class="proof" id="proof"></div>
+<p class="mini">These are saved CLI results for a fixed rule query. This page does not verify your capture. Use <code>npm run replay</code> in the repository to rebuild and check every receipt.</p>
+<div class="copy"><button id="download">Save rule receipt (.json)</button><button id="saved">Show verify / cite</button></div>
+<pre class="proof" id="raw" hidden></pre>
+</dialog>
+<script>
+'use strict';
+/*__BUNDLE__*/
+</script>
+</body>
+</html>

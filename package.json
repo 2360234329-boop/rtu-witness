@@ -1,0 +1,24 @@
+{
+  "name": "rtu-witness",
+  "version": "1.0.0",
+  "description": "Local Modbus RTU read-trace lab and replayable Knolo evidence cards",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node lab.mjs demo",
+    "verify": "node tools/pack.mjs verify",
+    "replay": "node tools/pack.mjs replay",
+    "build:pack": "node tools/pack.mjs build",
+    "preview": "node tools/render.mjs",
+    "check": "node tools/render.mjs --check && node --test && node tools/pack.mjs replay"
+  },
+  "devDependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.8",
+    "@knolo/mcp": "0.2.4"
+  }
+}

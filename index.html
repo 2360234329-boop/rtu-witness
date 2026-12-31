@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RTU Witness · Modbus trace lab</title>
+<style>
+:root{--paper:#f6f6f0;--ink:#122f30;--muted:#566968;--rule:#d8dfd8;--dark:#0f3032;--teal:#056c61;--mint:#9cede0;--orange:#ed7539;--mono:Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Segoe UI',Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:white;border:1px solid #c6d0c9;border-radius:9px;padding:9px 14px;font-size:14px;line-height:1.3;font-weight:600}
+button:hover{border-color:var(--teal);color:var(--teal);background:#eef8f2}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #21998c;outline-offset:2px}
+svg{flex:none;vertical-align:middle}
+.wrap{max-width:1220px;margin:auto;padding:0 36px}
+.bar,.spread,.brand,.actions,.tag,.line,.pill,.pager{display:flex;align-items:center;gap:10px}
+.spread{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);background:#fcfdf9}
+.bar{height:72px;justify-content:space-between}
+.brand{font-size:23px;letter-spacing:-.85px;font-weight:750}
+.mark{background:var(--dark);border-radius:10px;width:39px;height:39px}
+.brand small,.tag,.kicker,.pill,.line>span,.meter{font:600 11px/1.4 var(--mono);letter-spacing:1.3px;text-transform:uppercase}
+.brand small{border-left:1px solid #c6d0ca;padding-left:14px;margin-left:4px;color:var(--muted)}
+.tag{font-size:11px;color:var(--teal);letter-spacing:1px;margin-right:10px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.solid{background:var(--teal);color:white;border-color:var(--teal)}
+.solid:hover{background:#064f49;color:#fff}
+main.wrap{display:grid;grid-template-columns:229px minmax(0,1fr);gap:36px;margin:32px auto}
+aside{padding-right:19px;border-right:1px solid var(--rule)}
+.kicker{display:block;font-size:12px;color:var(--teal);letter-spacing:1.5px}
+aside>.kicker{margin:5px 0 15px 10px;color:var(--muted)}
+#menu{display:grid;gap:5px}
+#menu button{font:500 14px/1.35 'Segoe UI',Arial,sans-serif;justify-content:start;text-align:left;border:1px solid transparent;background:none;padding:12px 9px;gap:8px;color:#3b5050}
+#menu span{color:#73837d;font:12px var(--mono);letter-spacing:.05em}
+#menu button:hover{background:#e9efe6}
+#menu button[aria-current]{background:#dceee6;color:#045d53;font-weight:650}
+#menu button[aria-current] span{color:#126b61;font-weight:bold}
+#menu button[aria-current]:after{content:"";width:6px;height:6px;background:var(--teal);border-radius:50%;margin-left:auto;flex:none}
+aside p,footer{font-size:13px;line-height:1.6;color:var(--muted)}
+aside p{margin:22px 8px;border-top:1px solid var(--rule);padding-top:17px}
+#mobile{display:none}
+section{min-width:0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.1vw,44px);letter-spacing:-.045em;line-height:1.15;margin:6px 0 22px;font-weight:680}
+.pager{gap:6px}
+.pager button,.close{width:35px;height:34px;padding:0;font-size:21px;font-weight:400}
+.meter{font-size:12px;color:var(--muted);margin-right:8px}
+.scope{background:var(--dark);border-radius:17px;padding:21px 25px 16px;color:white;position:relative;overflow:hidden}
+.scope .kicker{color:#b5cfca;font-size:11px}
+.pill{font-size:11px;line-height:1.2;letter-spacing:.6px;color:var(--mint);padding:6px 9px;background:#214748;border-radius:6px}
+.pill.warn{color:#ffbc91}
+.trace{margin:16px 0 19px;display:grid;gap:9px}
+.line{align-items:baseline}
+.line>span{color:#bbd5d1;min-width:34px}
+.bytes{display:flex;gap:5px;flex-wrap:wrap;max-height:152px;overflow:auto;padding:2px 0}
+.bytes b{display:flex;align-items:center;justify-content:center;min-width:40px;height:40px;font:600 19px var(--mono);color:#fdfffc;border:1px solid #446467;background:#204246;border-radius:7px}
+.bytes b.crc{margin-left:5px;background:#164e4f;color:var(--mint);border-color:#2a6f6d}
+.bytes b.crc+b.crc{margin-left:0}
+.bytes b.bad{color:#ffbc91;background:#533c33;border-color:#86573f}
+.bytes b.head{color:#ffcd92;background:#434735;border-color:#6d6947}
+.bytes b:nth-child(2){margin-right:5px}
+.bytes .empty{font:14px/40px var(--mono);color:#ffcd92}
+.traceinfo{border-top:1px solid #385457;padding-top:14px;align-items:baseline;gap:16px;flex-wrap:wrap}
+#fact{color:#fbffff;font-size:15px;line-height:1.4;letter-spacing:.08px;font-weight:500}
+#values{max-height:60px;overflow:auto;font:14px/1.6 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+.pair{margin:20px 0 13px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.world{border-radius:13px;border:1px solid var(--rule);background:#fff;padding:17px 20px}
+.world .kicker{font-size:11px;display:flex;align-items:center;gap:9px}
+.world .kicker:before{content:'';width:8px;height:8px;background:#06776a;border-radius:50%}
+.world:nth-child(2) .kicker{color:#a14217}
+.world:nth-child(2) .kicker:before{background:var(--orange)}
+.world p{font-weight:510;font-size:16px;line-height:1.45;margin-top:9px}
+.next{padding:14px 18px;background:#e6eee4;display:flex;gap:13px;border-radius:12px;align-items:center;font-size:14px}
+.next strong{margin-right:6px}
+.rule{margin-top:20px;padding:16px 1px;border-top:1px solid var(--rule);gap:14px}
+.rule p{font-size:13px;color:var(--muted);margin-top:4px}
+.rule h2{font-size:17px;font-weight:650;letter-spacing:-.3px}
+.rule button{flex:none}
+.custom{margin:18px 0;line-height:1.7}
+.mini{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+dialog{width:min(610px,94vw);max-height:90dvh;overflow:auto;border:none;color:var(--ink);border-radius:18px;padding:25px 27px;background:#fff;box-shadow:0 24px 76px #08232344}
+dialog::backdrop{background:#0d2629a8}
+dialog h2{font-size:24px;letter-spacing:-.5px}
+dialog p{margin:13px 0;font-size:14px}
+dialog p strong{display:block;color:var(--teal)}
+dialog form{margin-top:15px;display:grid;gap:13px}
+dialog label{font-size:14px;display:block;font-weight:600}
+textarea,input:not([type=checkbox]),select{padding:11px;border:1px solid #bdcbc4;border-radius:7px;width:100%;background:#f8faf7}
+textarea,input:not([type=checkbox]){display:block;font:15px/1.5 var(--mono);resize:vertical;margin-top:6px}
+input[type=checkbox]{accent-color:var(--teal)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#error{color:#982e10;margin:0}
+.proof{font:12px/1.65 var(--mono);overflow-wrap:anywhere;color:#e4f0e8;border-radius:9px;padding:14px;background:var(--dark);white-space:pre-wrap}
+.proof b{display:block;color:var(--mint);margin-top:5px}
+.copy{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:950px){main.wrap{gap:19px;grid-template-columns:194px minmax(0,1fr);margin-top:24px}.wrap{padding:0 22px}aside{padding-right:9px}#menu button{font-size:13px;padding:11px 6px}.bytes b{min-width:32px;height:35px;font-size:16px}.brand small{display:none}.scope{padding:18px}}
+@media(max-width:745px){main.wrap{display:block}.wrap{padding:0 16px}.bar{height:62px}.brand{font-size:20px}.mark{width:33px;height:33px}.tag,aside,#counter{display:none}#mobile{display:block;width:calc(100% - 90px);font-size:14px;font-weight:600;padding:8px}.casehead>.kicker{display:none}h1{margin:18px 0;font-size:30px}.scope{padding:16px 14px}.trace{margin:14px 0}.line>span{min-width:22px}.line{gap:5px}.bytes{gap:3px}.bytes b{min-width:clamp(23px,6.9vw,36px);font-size:clamp(14px,3.55vw,17px);height:32px;border-radius:5px}.bytes b.crc{margin-left:2px}.bytes b:nth-child(2){margin-right:2px}.pair{grid-template-columns:1fr;gap:10px;margin:12px 0}.world{padding:14px}.world p{margin-top:6px;font-size:15px}.rule{align-items:start;flex-direction:column}.rule button{width:100%}.next{padding:13px}.next svg{display:none}.scope .kicker,.pill{font-size:10px}.solid{font-size:13px}.traceinfo{gap:6px}dialog{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 24h6V12h6v16h6V16h10" stroke="#aceddc" fill="none" stroke-width="2.8" stroke-linejoin="round"/><circle cx="32" cy="26" r="2.5" fill="#ffb465"/></svg>
+    RTU Witness <small>Modbus trace lab</small>
+  </div>
+  <div class="actions"><span class="tag">Local only</span><button class="solid" id="paste"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5H3v13h14V5h-3M7 2h6v5H7zM7 11h6m-6 3h4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Paste frames</button></div>
+</div></header>
+<main class="wrap">
+<aside><div class="kicker">Case library</div><nav id="menu" aria-label="Example traces"></nav>
+<p>Ten synthetic traces. Two possible explanations for each. Which fact would tell them apart?</p></aside>
+<section>
+<div class="spread casehead"><div id="caseTag" class="kicker"></div>
+<select id="mobile" aria-label="Select trace"></select>
+<div class="pager"><span class="meter" id="counter"></span><button id="prev" aria-label="Previous case">←</button><button id="next" aria-label="Next case">→</button></div></div>
+<h1 id="question" aria-live="polite"></h1>
+<div class="scope">
+  <div class="spread"><div class="kicker" id="capture">RTU · hex bytes</div><span class="pill" id="check"></span></div>
+  <div class="trace">
+    <div class="line"><span>TX</span><div id="tx" class="bytes"></div></div>
+    <div class="line"><span>RX</span><div id="rx" class="bytes"></div></div>
+  </div>
+  <div class="spread traceinfo"><p id="fact"></p><div id="values"></div></div>
+</div>
+<div id="worlds" class="pair">
+  <div class="world"><div class="kicker">Possible world A</div><p id="a"></p></div>
+  <div class="world"><div class="kicker">Possible world B</div><p id="b"></p></div>
+</div>
+<div id="manual" class="custom" hidden><b>Evidence limit</b><p id="limit"></p></div>
+<div class="next"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#086658" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v8m-4-4h8"/></svg><div><strong>What would settle it?</strong><span id="missing"></span></div></div>
+<div class="rule spread"><div><h2 id="heading"></h2><p>Knolo V5 · The receipt covers rule retrieval, not the device or the diagnosis.</p></div><button id="showRule">Rule &amp; receipt <span aria-hidden="true">↗</span></button></div>
+</section>
+</main>
+<dialog id="edit" aria-labelledby="editTitle">
+<div class="spread"><h2 id="editTitle">Inspect a read exchange</h2><button class="close" data-close aria-label="Close input">×</button></div>
+<p class="mini">One delimited FC03 / FC04 request and one response, including both CRC bytes. No serial port, storage or upload. Avoid sensitive data.</p>
+<form id="input">
+<label>TX · request<textarea id="txIn" rows="2" maxlength="2048" required spellcheck="false"></textarea></label>
+<label><input type="checkbox" id="none"> No reply in the capture</label>
+<label id="rxWrap">RX · response<textarea id="rxIn" rows="2" maxlength="2048" required spellcheck="false"></textarea></label>
+<label id="windowWrap" hidden>Observation window (ms)<input type="number" min="1" step="1" id="ms" value="120"></label>
+<div id="timingWrap"><label><input type="checkbox" id="timing"> Include a measured end-to-start gap</label>
+<div id="timingFields" class="inputs" hidden><label>Bit/s<input id="baud" type="number" min="1" step="1" value="9600"></label><label>Gap (µs)<input id="us" type="number" min="0" step="1" value="3000"></label></div></div>
+<p id="error" role="alert" hidden></p>
+<button class="solid" type="submit">Inspect locally</button>
+</form></dialog>
+<dialog id="card" aria-labelledby="cardTitle">
+<div class="spread"><div class="kicker">Knolo · Evidence card</div><button class="close" data-close aria-label="Close receipt">×</button></div>
+<h2 id="cardTitle"></h2>
+<p><strong>Evidence</strong><span id="evidence"></span></p>
+<p><strong>Limit</strong><span id="constraint"></span></p>
+<p><strong>Next check</strong><span id="nextCheck"></span></p>
+<p id="ref" class="mini"></p>
+<div class="proof" id="proof"></div>
+<p class="mini">These are saved CLI results for a fixed rule query. This page does not verify your capture. Use <code>npm run replay</code> in the repository to rebuild and check every receipt.</p>
+<div class="copy"><button id="download">Save rule receipt (.json)</button><button id="saved">Show verify / cite</button></div>
+<pre class="proof" id="raw" hidden></pre>
+</dialog>
+<script>
+'use strict';
+// SPDX-License-Identifier: Apache-2.0
+// A pair of already delimited RTU frames. No transport, writes or device access.
+// The names on the right are natural-language queries, not paths or device data.
+const queries = Object.freeze({
+  scope: 'request envelope',
+  checksum: 'checksum mismatch',
+  silence: 'capture silence',
+  echo: 'echo signature',
+  timing: 'quiet interval',
+  mismatch: 'pair identity',
+  exception: 'exception response',
+  length: 'payload length',
+  words: 'raw registers',
+  repeat: 'repeated sample',
+});
+
+const hex = (n, width = 2) => n.toString(16).toUpperCase().padStart(width, '0');
+const format = (bytes) => Array.from(bytes, (n) => hex(n)).join(' ');
+
+function parseHex(input) {
+  if (typeof input !== 'string' || input.length > 2048) {
+    throw new TypeError('Expected a hex string no longer than 2048 characters.');
+  }
+  const tokens = input.trim().split(/\s+/);
+  if (tokens.some((t) => !/^(?:[a-fA-F0-9]{2})+$/.test(t))) {
+    throw new TypeError('Use complete hex bytes, e.g. 01 03 00 00. No 0x, labels or commas.');
+  }
+  const joined = tokens.join('');
+  if (joined.length > 512) throw new RangeError('An RTU frame cannot exceed 256 bytes.');
+  return joined.match(/../g).map((b) => Number.parseInt(b, 16));
+}
+
+// CRC-16/MODBUS; the last two octets on the wire are low then high.
+function crc16(bytes) {
+  let crc = 0xffff;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc >>> 1) ^ ((crc & 1) ? 0xa001 : 0);
+    }
+  }
+  return crc;
+}
+
+function frame(raw) {
+  const bytes = parseHex(raw);
+  const out = { hex: format(bytes), length: bytes.length, crc: null };
+  if (bytes.length >= 4) {
+    const crc = crc16(bytes.slice(0, -2));
+    const expected = format([crc & 255, crc >>> 8]);
+    const seen = format(bytes.slice(-2));
+    out.crc = { expected, seen, ok: seen === expected };
+  }
+  return { bytes, out };
+}
+
+function integer(value, label, min) {
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new RangeError(label + ' must be an integer >= ' + min + '.');
+  }
+  return value;
+}
+
+// One end-of-stop-bit to next start-bit gap. We do not infer timing from host IO.
+// At high baud rates use the guide's recommendation, not a device compliance test.
+function minGapUs(baud) {
+  integer(baud, 'baud', 1);
+  return baud > 19200 ? 1750 : Math.ceil(3.5 * 11 * 1e6 / baud);
+}
+
+const labels = new Map([
+  [1, 'Illegal function'], [2, 'Illegal data address'], [3, 'Illegal data value'],
+  [4, 'Server device failure'], [5, 'Acknowledge'], [6, 'Server device busy'],
+  [8, 'Memory parity error'], [10, 'Gateway path unavailable'],
+  [11, 'Gateway target device failed to respond'],
+]);
+const u16 = (a, i) => 256 * a[i] + a[i + 1];
+
+function checkInput(pair) {
+  if (!pair || typeof pair !== 'object' || Array.isArray(pair)) {
+    throw new TypeError('Pass an object with tx and rx. Use rx: null for silence.');
+  }
+  for (const key of Object.keys(pair)) {
+    if (!['tx', 'rx', 'windowMs', 'baud', 'gapUs'].includes(key)) {
+      throw new TypeError('Unknown observation field: ' + key);
+    }
+  }
+  if (typeof pair.tx !== 'string' || (pair.rx !== null && typeof pair.rx !== 'string')) {
+    throw new TypeError('Both tx and rx are required. Use rx: null for silence.');
+  }
+  if (pair.rx === null) {
+    integer(pair.windowMs, 'windowMs', 1);
+    if ('baud' in pair || 'gapUs' in pair) {
+      throw new TypeError('A gap needs two frames.');
+    }
+  } else {
+    if ('windowMs' in pair) throw new TypeError('windowMs applies only to silence.');
+    if ('gapUs' in pair || 'baud' in pair) {
+      integer(pair.gapUs, 'gapUs', 0);
+      integer(pair.baud, 'baud', 1);
+    }
+  }
+}
+
+function one(pair) {
+  checkInput(pair);
+  const { bytes: tx, out: request } = frame(pair.tx);
+  const response = pair.rx === null ? null : frame(pair.rx);
+  const rx = response?.bytes;
+  const observed = { tx: request, rx: response?.out ?? null };
+  const finish = (card, fact, extra) => ({
+    card, query: queries[card], fact, observed, ...extra,
+  });
+  const crcBad = (side, crc) => finish('checksum',
+    side + ' CRC: saw ' + crc.seen + ', computed ' + crc.expected + ' (wire order).');
+
+  if (tx.length !== 8) return finish('scope', 'Expected an 8-byte read request; saw ' + tx.length + '.');
+  if (!request.crc.ok) return crcBad('Request', request.crc);
+  const [unit, fn] = tx;
+  const start = u16(tx, 2);
+  const count = u16(tx, 4);
+  if (unit < 1 || unit > 247) return finish('scope', 'Unit ' + unit + ' is outside unicast range 1–247.');
+  if (fn !== 3 && fn !== 4) return finish('scope', 'Function 0x' + hex(fn) + ' is outside FC03/FC04.');
+  if (count < 1 || count > 125) return finish('scope', 'Read quantity ' + count + ' is outside 1–125.');
+  if (start + count > 65536) return finish('scope', 'Requested span exceeds the 16-bit address space.');
+
+  observed.request = { unit, fn, start, count };
+  if (!rx) {
+    observed.windowMs = pair.windowMs;
+    return finish('silence', 'No reply captured in a ' + pair.windowMs + ' ms observation window.');
+  }
+  if (rx.length < 5) return finish('length', 'Only ' + rx.length + ' reply bytes; need at least five.');
+  if (!observed.rx.crc.ok) return crcBad('Reply', observed.rx.crc);
+  if (request.hex === observed.rx.hex) return finish('echo', 'The reply is an exact copy of the 8-byte request.');
+  if (pair.gapUs !== undefined) {
+    const minUs = minGapUs(pair.baud);
+    observed.gap = { us: pair.gapUs, baud: pair.baud, minUs };
+    if (pair.gapUs < minUs) {
+      return finish('timing', 'Observed gap ' + pair.gapUs + ' µs; this profile expects ≥ ' + minUs + ' µs at ' + pair.baud + ' bit/s.');
+    }
+  }
+  if (unit !== rx[0] || (rx[1] & 0x7f) !== fn) {
+    return finish('mismatch', 'TX unit ' + unit + ' / FC ' + hex(fn) +
+      '; RX unit ' + rx[0] + ' / FC ' + hex(rx[1]) + '.');
+  }
+  if ((rx[1] & 0x80) !== 0) {
+    if (rx.length !== 5) return finish('length', 'An exception should be 5 bytes; saw ' + rx.length + '.');
+    const code = rx[2];
+    const meaning = labels.get(code) ?? 'Unrecognized code';
+    return finish('exception', 'Exception 0x' + hex(code) + ' · ' + meaning +
+      ' for offsets ' + start + '–' + (start + count - 1) + '.', { exception: code });
+  }
+  const dataBytes = rx.length - 5;
+  if (rx[2] !== dataBytes || rx[2] !== 2 * count) {
+    return finish('length', 'Data bytes: requested ' + (2 * count) +
+      ', declared ' + rx[2] + ', captured ' + dataBytes + '.');
+  }
+  const words = Array.from({ length: count }, (_, i) => u16(rx, 3 + i * 2));
+  return finish('words', 'FC' + hex(fn) + ' · ' + count +
+    (count === 1 ? ' word' : ' words') + ' at PDU offset ' + start + '.',
+    { words });
+}
+
+function analyze(pair, previous) {
+  const current = one(pair);
+  if (previous === undefined) return current;
+  const prior = one(previous);
+  if (current.card !== 'words' || prior.card !== 'words' ||
+      current.observed.tx.hex !== prior.observed.tx.hex) {
+    throw new TypeError('Comparison needs two compatible normal responses to the same read.');
+  }
+  if (current.observed.rx.hex !== prior.observed.rx.hex) return current;
+  return { ...current, card: 'repeat', query: queries.repeat,
+    fact: 'Two matching reads returned identical bytes. No sample timestamp is present.' };
+}
+
+// SPDX-License-Identifier: Apache-2.0
+// Each story pair is deliberately OUTSIDE the trace: no scenario text reaches analyze().
+const tx = '01 03 00 00 00 02 C4 0B';
+const rx = '01 03 04 00 FA FF F6 1B B4';
+const read = { tx, rx };
+const cases = [
+  {
+    id: 'scale', title: 'One word, two scales', card: 'words', input: read,
+    question: 'Does 00 FA mean 25 °C?',
+    worlds: ['A temperature map uses 0.1 °C per count: 25.0 °C.',
+      'A pulse counter uses whole counts: 250 pulses.'],
+    missing: 'A revision-matched register table with type, units and scale.',
+  },
+  {
+    id: 'stale', title: 'Unchanged or cached?', card: 'repeat', input: read, previous: read,
+    question: 'Did the sensor stay still between reads?',
+    worlds: ['Two fresh samples rounded to the same values.',
+      'A gateway served one cached sample twice.'],
+    missing: 'A device-side sample counter, status bit or timestamp.',
+  },
+  {
+    id: 'silent', title: 'No answer in 120 ms', card: 'silence', input: { tx, rx: null, windowMs: 120 },
+    question: 'Is the serial speed definitely wrong?',
+    worlds: ['The selected unit is absent from this segment.',
+      'The unit replied at 145 ms, after the capture ended.'],
+    missing: 'A longer passive trace with a documented observation point and line settings.',
+  },
+  {
+    id: 'span', title: 'Where does the map end?', card: 'exception',
+    input: { tx: '01 03 00 63 00 02 34 15', rx: '01 83 02 C0 F1' },
+    question: 'Does exception 02 prove offset 99 is wrong?',
+    worlds: ['Offset 99 exists. Offset 100 falls beyond the map.',
+      'Neither offset belongs to this model’s holding table.'],
+    missing: 'The whole requested span in the correct function’s register map.',
+  },
+  {
+    id: 'gap', title: 'Two clean checksums', card: 'timing', input: { ...read, baud: 9600, gapUs: 3000 },
+    question: 'Is a 3 ms gap enough at 9600 bit/s?',
+    worlds: ['A wire-timed capture recorded a short turnaround.',
+      'A host timestamp compressed the apparent gap while buffering bytes.'],
+    missing: 'The timestamp source and a gap measured at character boundaries.',
+  },
+  {
+    id: 'echo', title: 'A perfect copy', card: 'echo', input: { tx, rx: tx },
+    question: 'Is the identical packet an acknowledgment?',
+    worlds: ['An adapter reflected the transmitted bytes.',
+      'The capture logger duplicated the TX record as RX.'],
+    missing: 'Direction labels from a second observation point.',
+  },
+  {
+    id: 'crc', title: 'A flipped data bit', card: 'checksum',
+    input: { tx, rx: '01 03 04 00 FB FF F6 1B B4' },
+    question: 'Does the checksum identify the faulty cable?',
+    worlds: ['A byte changed on the path to the listener.',
+      'A capture was copied incorrectly after reception.'],
+    missing: 'A second raw capture that preserves the original frame boundaries.',
+  },
+  {
+    id: 'pair', title: 'Not our unit', card: 'mismatch',
+    input: { tx, rx: '02 03 04 00 FA FF F6 28 B4' },
+    question: 'Can the words be assigned to unit 1?',
+    worlds: ['A nearby exchange was paired with the wrong TX.',
+      'A delayed unit 2 response appeared in the next observation window.'],
+    missing: 'A complete, time-ordered trace on the same bus segment.',
+  },
+  {
+    id: 'short', title: 'One word missing', card: 'length',
+    input: { tx, rx: '01 03 02 00 FA 38 07' },
+    question: 'Can I keep the first word and fill in a zero?',
+    worlds: ['This is an older reply to a one-register request.',
+      'A nonconforming responder supplied only half of this read.'],
+    missing: 'Both surrounding transactions; a matching byte count is necessary.',
+  },
+  {
+    id: 'range', title: 'Past the last address', card: 'scope',
+    input: { tx: '01 03 FF FF 00 02 C4 2F', rx: null, windowMs: 120 },
+    question: 'Should the second register wrap to zero?',
+    worlds: ['An exporter confused one-based numbering and offsets.',
+      'A capture contains a request formed with a wrong quantity.'],
+    missing: 'The original address convention and requested quantity.',
+  },
+];
+
+const library = {"scope":{"title":"Request envelope before diagnosis","query":"request envelope","evidence":"This lab accepts only an eight-byte RTU unicast request for 1–125 consecutive holding or input registers. The unit must be 1–247. The last zero-based PDU offset cannot exceed 65535.","limit":"Out of profile does not mean broken hardware. Other functions and transports can be valid elsewhere. A broadcast is not an ordinary read that should elicit a reply.","next":"Check the transport, function, unit, address base and count. Keep the device’s printed reference numbers separate from on-wire offsets. Do not wrap an out-of-range request.","reference":"Serial §2.1–2.3; Application §4.4, §6.3–6.4."},"checksum":{"title":"Checksum mismatch at the selected boundary","query":"checksum mismatch","evidence":"The CRC calculated over the frame excluding its last two bytes disagrees with those two bytes in low-byte-first order. Preserve both the observed and expected octets.","limit":"There is no usable register value here. A disagreement cannot locate the damaged byte or distinguish line noise from a clipped capture, bad framing or a transcription error.","next":"Inspect an independent recording of the complete frame. Check the byte boundary and selected serial format before comparing. Do not replace the recorded CRC and call the original data valid.","reference":"Serial §2.5.1.2 and Appendix B."},"silence":{"title":"Capture silence has a time limit","query":"capture silence","evidence":"The request fits this read profile. No reply was supplied within the stated observation window. The window belongs to the capture, not necessarily to the client’s timeout configuration.","limit":"A missing unit, a late reply, a passive tap that misses one direction and a line-setting mismatch can look identical. Do not select a cause or synthesize a zero reading.","next":"Document where the trace was taken. Compare capture duration with the expected response time. Check existing line settings and a known-good exchange on the same segment.","reference":"Serial §2.1, §2.4, §2.5; Application §7."},"echo":{"title":"Echo signature on a read","query":"echo signature","evidence":"A byte-for-byte copy of an eight-byte FC03 or FC04 request is not its normal reply. A normal reply is five bytes plus an even number of data bytes. An exception takes five bytes.","limit":"A duplicate is consistent with adapter echo, repeated logging or another request. It does not demonstrate that the addressed unit answered.","next":"Review direction tags and any later frames before pairing. Do not discard all identical TX and RX records in a general parser: some functions outside this read-only profile have different rules.","reference":"Application §6.3–6.4, §7; Serial §2.3."},"timing":{"title":"Quiet interval between frames","query":"quiet interval","evidence":"The stated end-to-start gap is shorter than this review profile. Through 19200 bit/s, use 3.5 characters at 11 bits per character. Above 19200 bit/s this lab adopts the recommended fixed 1750 microseconds.","limit":"A host callback is not a wire timestamp. A short reported gap alone cannot identify a nonconforming device. No timing decision is possible from bytes alone.","next":"Check that the interval begins after the final stop bit and ends at the next start bit. Keep the separate in-frame gap test out of this comparison. The lab does not measure inter-character gaps.","reference":"Serial §2.5.1 and §2.5.1.1."},"mismatch":{"title":"Pair identity does not line up","query":"pair identity","evidence":"The reply unit differs, or its function with the exception bit removed is not the requested function. Matching checksums do not fix a pairing error.","limit":"Do not attach the returned data to the requested unit. Even an apparent match is not a unique transaction identifier: equal-length reads at different offsets may produce an identical reply.","next":"Review adjacent requests, timing and capture direction on one segment. Re-establish the request context before associating any register values.","reference":"Serial §2.2–2.4; Application §6.3–6.4, §7."},"exception":{"title":"Exception response: keep the code","query":"exception response","evidence":"A matching exception-shaped frame carries the requested function with bit 7 set and one code byte, not register data. 01 concerns the function, 02 the address span, 03 the encoded request value and 04 a server failure.","limit":"Code 02 does not isolate the first offset. A valid starting offset and an excessive quantity can cross a table boundary. Preserve unfamiliar codes without inventing a meaning.","next":"Record function, start, inclusive last offset, quantity and code. Compare the entire span with the correct device model and map revision. No word should be extracted from an exception.","reference":"Application §6.3–6.4, §7."},"length":{"title":"Payload length does not fit","query":"payload length","evidence":"A normal read needs two data octets per requested word. The declared count must equal both that number and the actual data size. An exception frame instead has just one code byte between function and CRC.","limit":"A plausible prefix is not a partial measurement. A short trace, a reply to another request or a nonconforming frame may look alike. Never invent the missing bytes.","next":"Compare the full captured size, declared count and requested quantity. An exception occupies five RTU bytes; a normal response occupies five plus twice the requested quantity.","reference":"Application §6.3–6.4, §7; Serial §2.3, §2.5.1."},"words":{"title":"Raw registers are not measurements","query":"raw registers","evidence":"Both frames fit this unicast FC03 or FC04 read. Each data pair gives a 16-bit word, high byte first. The PDU offset starts at zero. FC03 selects holding registers and FC04 selects input registers.","limit":"A passing CRC cannot establish device identity, calibration, freshness or physical units. A normal read reply has no starting offset. Even a byte-perfect pair needs external transaction context.","next":"Use the matching map revision. Confirm table, offset convention, signedness, scaling and multi-word order before converting. For example, FF F6 can represent 65526 unsigned or −10 in two’s complement.","reference":"Application §4.2, §4.4, §6.3–6.4; Serial §2.5.1."},"repeat":{"title":"Repeated sample or repeated reply?","query":"repeated sample","evidence":"The two supplied requests are identical and the corresponding normal responses have identical octets. There is no sample time in the basic register read format.","limit":"Neither a frozen sensor nor a constant physical value follows. Independent samples may quantize alike. A gateway may return a cached value.","next":"Look for an independent timestamp or sample counter in existing records. Confirm when that counter advances and how rollover works. Without one, report unchanged bytes only.","reference":"Application §6.3–6.4. Freshness is an application-level question."}};
+const reports = {"words":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_13d842a896ba4ce5beb2e7f8","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-e45a85b70b62299e45c90a686b83476cef98f78c0293fe4e5f08331e482ebe02","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"repeat":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_c9847ef285c545f1953c0753","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-ed05531a66641f9f020d364634e65fb989d18cd48ba496227d29fc704ce08711","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"silence":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_8b8e2a4f8a5449e09646525b","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-e0a1cd8bd84076970c0a91aee8013ffac6948a91ac2cca36226294aa3e32e15c","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"exception":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_47a533a27ade46c4addef703","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-04fe6484b5450722cc3390aa9bbb3ad90945a8b56f9a4a16d34aedb55bd04746","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"timing":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_8034fdef89b7434aaeb642f2","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-430f803a5e1f32befd54c580dbf15d4480010b93b187633f2d3b75567068ac62","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"echo":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_3ad8bb1887854312a2897fec","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-5638b331a60547f6d24fc21bf1fcc932894e7215f169579f53835f9079a5e664","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"checksum":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_7f694eb5a7914a2785193721","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-12587265d70333ea3748d2f05075ea6a3a70ca1f2bb167b3f2d1c4b81a375cde","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"mismatch":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_f99ff3c66caf47f89b99153d","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-20c55bf54e3def34c676c0338d527b690c8b94f1badf1aaa48c53c495ec3d1aa","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"length":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_faa0dd415f8741fa828d41ea","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-ecfb5102b9e487177b6aa5659fc94d50754289523f5d217a6d9e80a76a14263e","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}},"scope":{"verify":{"ok":true,"version":"knolo-receipt-bundle-v1","type":"openclaw-knolo-query-v1","receiptId":"qr_a8b256db23cf4155af4cdbc7","byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac","principal":"box:reader","redactedCaller":true,"integrity":"record-and-replay","decision":"allow"},"cite":{"version":"knolo-verified-answer-v1","bundleSha256":"sha256-4ae560a867223d25fa2f8b39d63b3ec5c3ce2f8fb8a0ddab4edb3be0a3a4c746","pack":{"byteSha256":"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131","stateRoot":"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac"}}}};
+const bundles = {"scope":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_a8b256db23cf4155af4cdbc7\",\n    \"createdAt\": \"2026-12-31T13:18:01.109Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"request envelope\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 7,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"request envelope\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-3d07dea8792c5bbf5acf8317a4f362fa0a8ad91e9220d6de8025b8ca075cbd40\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-4d9eaac4f06868f034711670a9c441b7396e88e127934904d42e0de8c56449c7\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-60f21fbaf14df870562e685a4012e52e3182c624c0a06a0e0d4fced4420ffd1d\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-3d07dea8792c5bbf5acf8317a4f362fa0a8ad91e9220d6de8025b8ca075cbd40\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-4d9eaac4f06868f034711670a9c441b7396e88e127934904d42e0de8c56449c7\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-fa66a69dfbe5723415d0349634cbe4d6345ecd7bc9b57cd972942936fabfa1f3\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-4d9eaac4f06868f034711670a9c441b7396e88e127934904d42e0de8c56449c7\",\n        \"start\": 0,\n        \"end\": 711\n      }\n    ]\n  }\n}\n","checksum":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_7f694eb5a7914a2785193721\",\n    \"createdAt\": \"2026-12-31T13:17:59.427Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"checksum mismatch\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 5,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"checksum mismatch\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-2b774971e7bafc6e5ab37df9c0e0ecbbe84ed342df1a8254cd1a78a5f956faec\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-3615270e11797567660faeb8e53b2e4fd5e4ecf7856801e99e395c93143f3ff0\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-3c3e15f05d4af5211b76456323602125ab5ff4227288e6e9f7b4ec5b3ea0fcc3\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-2b774971e7bafc6e5ab37df9c0e0ecbbe84ed342df1a8254cd1a78a5f956faec\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-3615270e11797567660faeb8e53b2e4fd5e4ecf7856801e99e395c93143f3ff0\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-95ffeeda61680c0de34d06c23bba7a1e64a4cfb4b70429218c502e0586088530\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-3615270e11797567660faeb8e53b2e4fd5e4ecf7856801e99e395c93143f3ff0\",\n        \"start\": 0,\n        \"end\": 710\n      }\n    ]\n  }\n}\n","silence":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_8b8e2a4f8a5449e09646525b\",\n    \"createdAt\": \"2026-12-31T13:17:57.344Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"capture silence\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 8,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"capture silence\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-27bbc75ccb6669e35afa356b8788a6070f0422f1c446d9ade6672adc76cd70cf\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-4251a0e7d1c8240b32611dd7ed926c9c188fcff87730dc02f0caf01d81740474\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-69c4d6f397ef9ab0fd37c490a7c3ff40e8f781eacd2bb2f125d905909d8fe46a\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-27bbc75ccb6669e35afa356b8788a6070f0422f1c446d9ade6672adc76cd70cf\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-4251a0e7d1c8240b32611dd7ed926c9c188fcff87730dc02f0caf01d81740474\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-79de36c25df464e45876cec79bbe79299ca6f9cd5dd1e78622d01f9aaa88354b\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-4251a0e7d1c8240b32611dd7ed926c9c188fcff87730dc02f0caf01d81740474\",\n        \"start\": 0,\n        \"end\": 707\n      }\n    ]\n  }\n}\n","echo":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_3ad8bb1887854312a2897fec\",\n    \"createdAt\": \"2026-12-31T13:17:58.877Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"echo signature\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 5,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"echo signature\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-ed8febeee677be933f9e840114362498de88022432804e387e9b9eacc5cdefd1\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-9eac6c75ad794ba495d92802367eba960231ff66f3803bf28480327a2e12976b\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-42cfeb9fa77fe11ef3781e0c618bba825240c5fff9cc3e3554d1dff0fdfeba56\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-ed8febeee677be933f9e840114362498de88022432804e387e9b9eacc5cdefd1\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-9eac6c75ad794ba495d92802367eba960231ff66f3803bf28480327a2e12976b\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-0eb58a098753cb85129df84cb6e15c7404ca8bdb19d0207f58fd92822831441f\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-9eac6c75ad794ba495d92802367eba960231ff66f3803bf28480327a2e12976b\",\n        \"start\": 0,\n        \"end\": 681\n      }\n    ]\n  }\n}\n","timing":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_8034fdef89b7434aaeb642f2\",\n    \"createdAt\": \"2026-12-31T13:17:58.354Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"quiet interval\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 7,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"quiet interval\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-0317a394f40336f49e99824e7f689e4804bc772e71db7f7100e56ae9129f35cc\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-67e18772890eb606bbf5021a42ae3d10521f3f1df01623a1dc000cf208940cd2\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-2c214d89fef18c38f772bdd776c42817665aac156dd6527182128e8b1946e60f\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-0317a394f40336f49e99824e7f689e4804bc772e71db7f7100e56ae9129f35cc\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-67e18772890eb606bbf5021a42ae3d10521f3f1df01623a1dc000cf208940cd2\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-65552cf2a410e14af5d59d1bba1d24118d13201ed7d3894088dbeb8e3b0e9292\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-67e18772890eb606bbf5021a42ae3d10521f3f1df01623a1dc000cf208940cd2\",\n        \"start\": 0,\n        \"end\": 718\n      }\n    ]\n  }\n}\n","mismatch":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_f99ff3c66caf47f89b99153d\",\n    \"createdAt\": \"2026-12-31T13:17:59.972Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"pair identity\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 5,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"pair identity\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-805549981ce7af1610de5647fc1a186a692bf30232973c9b22c55d55dfdd0e4d\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-0715df149cb86fafba0dc338bec12efa1f26d7a711391ea1492ebafdff828e8e\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-4f75952fc31212f11062bae3339fe8403ab1771f521315b8df6d0353ab260b88\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-805549981ce7af1610de5647fc1a186a692bf30232973c9b22c55d55dfdd0e4d\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-0715df149cb86fafba0dc338bec12efa1f26d7a711391ea1492ebafdff828e8e\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-4998e95b02e1498216d6eb695d94306725c00fd7287f058650dc8461cc7531db\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-0715df149cb86fafba0dc338bec12efa1f26d7a711391ea1492ebafdff828e8e\",\n        \"start\": 0,\n        \"end\": 666\n      }\n    ]\n  }\n}\n","exception":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_47a533a27ade46c4addef703\",\n    \"createdAt\": \"2026-12-31T13:17:57.865Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"exception response\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 5,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"exception response\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-546e58ad75bc8db890c935d7663afbc98d0c9d6675fd5f2fca6851461d1447e6\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-469203103243bffd9ff2de6200dc5379fe887861458fdaa471be86c9d0c0595f\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-b5c5df7f059211a2060f6dada009d45df9214e9a39d6fedf119799a1ff977323\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-546e58ad75bc8db890c935d7663afbc98d0c9d6675fd5f2fca6851461d1447e6\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-469203103243bffd9ff2de6200dc5379fe887861458fdaa471be86c9d0c0595f\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-7a983551a7f65ece61e644a3840d9723c564cf0ee335ddb4336cda8374e5c6c1\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-469203103243bffd9ff2de6200dc5379fe887861458fdaa471be86c9d0c0595f\",\n        \"start\": 0,\n        \"end\": 747\n      }\n    ]\n  }\n}\n","length":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_faa0dd415f8741fa828d41ea\",\n    \"createdAt\": \"2026-12-31T13:18:00.495Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"payload length\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 6,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"payload length\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-be423225e1a577cc3f07ac92832bd4861d1573831269c21a643b3dd23a60b3dd\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-1543fdc33a0c7d54a7f3db0d23de39cb499af05afe2692164617bbd84e1ec910\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-6f2a751bb70a7d482004b55db5cf24e3c52e196d65f4aa65ac3857ca45870be7\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-be423225e1a577cc3f07ac92832bd4861d1573831269c21a643b3dd23a60b3dd\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-1543fdc33a0c7d54a7f3db0d23de39cb499af05afe2692164617bbd84e1ec910\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-2dc92e6016361252aff681aac209115a601a10cd94c199db6db7426cc0895dc7\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-1543fdc33a0c7d54a7f3db0d23de39cb499af05afe2692164617bbd84e1ec910\",\n        \"start\": 0,\n        \"end\": 726\n      }\n    ]\n  }\n}\n","words":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_13d842a896ba4ce5beb2e7f8\",\n    \"createdAt\": \"2026-12-31T13:17:56.328Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"raw registers\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 11,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"raw registers\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-93d2df5581e1923d2333461338c8443c93cf6cdec30ef2b559625e3d4b250c7c\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-de3d6f3be3ecddc9aabae6e53108d7904d39762aa8d536b28cf421d9129406e7\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-9d320efff61505d797ee9051b603c496cc86d597a342ee567472f5566de76ea7\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-93d2df5581e1923d2333461338c8443c93cf6cdec30ef2b559625e3d4b250c7c\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-de3d6f3be3ecddc9aabae6e53108d7904d39762aa8d536b28cf421d9129406e7\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-d12b6f6220b2c9e1c315192455a5df8dbda4c7ccb43c2f92babe33c10c543c0e\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-de3d6f3be3ecddc9aabae6e53108d7904d39762aa8d536b28cf421d9129406e7\",\n        \"start\": 0,\n        \"end\": 786\n      }\n    ]\n  }\n}\n","repeat":"{\n  \"version\": \"knolo-receipt-bundle-v1\",\n  \"type\": \"openclaw-knolo-query-v1\",\n  \"pack\": {\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\"\n  },\n  \"principal\": \"box:reader\",\n  \"policy\": {\n    \"version\": 1,\n    \"default\": \"deny\",\n    \"rules\": [\n      {\n        \"effect\": \"allow\",\n        \"action\": \"query\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      },\n      {\n        \"effect\": \"allow\",\n        \"action\": \"read\",\n        \"principal\": \"box:reader\",\n        \"kind\": \"chunk\"\n      }\n    ]\n  },\n  \"redacted\": {\n    \"caller\": true\n  },\n  \"receipt\": {\n    \"version\": \"openclaw-knolo-query-v1\",\n    \"receiptId\": \"qr_c9847ef285c545f1953c0753\",\n    \"createdAt\": \"2026-12-31T13:17:56.867Z\",\n    \"imageId\": \"rtu\",\n    \"byteSha256\": \"0c706dd8643e17c317f2bafb6c7e750d94480b41ad4f8048bea5cf0d085b8131\",\n    \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n    \"query\": \"\\\"repeated sample\\\"\",\n    \"match\": \"all\",\n    \"hitCount\": 1,\n    \"durationMs\": 7,\n    \"queryResult\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"plan\": {\n        \"version\": 1,\n        \"source\": \"knowledge-image-v5\",\n        \"kind\": \"chunk\",\n        \"filters\": [],\n        \"search\": null,\n        \"limit\": 8,\n        \"textQuery\": {\n          \"mode\": \"all\",\n          \"terms\": [\n            {\n              \"text\": \"repeated sample\",\n              \"phrase\": true\n            }\n          ],\n          \"rank\": \"relevance\"\n        }\n      },\n      \"planRoot\": \"sha256-bc64b37412b76760e40a9e091c6f48e95d6355c8b43fbab863152b0de9a2907f\",\n      \"hits\": [\n        {\n          \"objectId\": \"sha256-dc5925407b3b07b9e3726bd20d32f5144a414c5dc88cf0337be6d5c306e6545f\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"resultRoot\": \"sha256-71beb9bf92590ad111a3e252cf349de15f3e860448953849409532681431bea6\"\n    },\n    \"authorization\": {\n      \"version\": 1,\n      \"stateRoot\": \"sha256-5e9f4d9544cbf932dbfb3a6da12cc16b0aca67ae5aec7c9ef36935d6b134ffac\",\n      \"policyRoot\": \"sha256-f8a22a5f1cc3700af15056343ba8372c80927fe5c618bd69a9ffeb46608df336\",\n      \"planRoot\": \"sha256-bc64b37412b76760e40a9e091c6f48e95d6355c8b43fbab863152b0de9a2907f\",\n      \"principal\": \"box:reader\",\n      \"action\": \"query\",\n      \"decision\": \"allow\",\n      \"allowedHits\": [\n        {\n          \"objectId\": \"sha256-dc5925407b3b07b9e3726bd20d32f5144a414c5dc88cf0337be6d5c306e6545f\",\n          \"kind\": \"chunk\"\n        }\n      ],\n      \"deniedHits\": [],\n      \"authorizationRoot\": \"sha256-4781da69ea971782f6366fff4212cb9b0cfcb4673138094a76e245566be8b02a\"\n    },\n    \"returned\": [\n      {\n        \"objectId\": \"sha256-dc5925407b3b07b9e3726bd20d32f5144a414c5dc88cf0337be6d5c306e6545f\",\n        \"start\": 0,\n        \"end\": 679\n      }\n    ]\n  }\n}\n"};
+// SPDX-License-Identifier: Apache-2.0
+// All data, even the proof download, is in this page. Nothing is sent.
+const $ = (id) => document.getElementById(id);
+const put = (id, value) => { $(id).textContent = value; };
+const num = (n) => String(n + 1).padStart(2, '0');
+let active = 0;
+let selected;
+let trace;
+function drawBytes(side, f) {
+  const row = $(side);
+  row.replaceChildren();
+  if (!f) {
+    const text = document.createElement('span');
+    text.className = 'empty';
+    text.textContent = 'No captured bytes';
+    row.append(text);
+    return;
+  }
+  for (const [i, byte] of f.hex.split(' ').entries()) {
+    const cell = document.createElement('b');
+    cell.textContent = byte;
+    if (i < 2) {
+      cell.className = 'head';
+      cell.title = i === 0 ? 'Unit address' : 'Function';
+    } else if (f.crc && i >= f.length - 2) {
+      cell.className = f.crc.ok ? 'crc' : 'crc bad';
+      cell.title = 'CRC on wire · expected ' + f.crc.expected;
+    } else {
+      cell.title = 'Frame byte ' + (i + 1);
+    }
+    row.append(cell);
+  }
+}
+
+function display(input, previous, example) {
+  const r = analyze(input, previous);
+  selected = r.card;
+  trace = input;
+  const card = library[selected];
+  const { tx, rx } = r.observed;
+  for (const [i, item] of [...$('menu').children].entries()) {
+    if (i === active) item.setAttribute('aria-current', 'true');
+    else item.removeAttribute('aria-current');
+  }
+  $('mobile').value = String(active);
+  put('caseTag', example ? 'Case ' + num(active) + '   /   ' + example.title : 'Local capture   /   Custom');
+  put('counter', example ? num(active) + ' / ' + cases.length : 'Custom');
+  put('question', example ? example.question : card.title);
+  drawBytes('tx', tx);
+  drawBytes('rx', rx);
+  put('capture', previous ? 'Same exchange × 2' : 'RTU · hex bytes');
+  const checked = [tx, rx].filter(Boolean);
+  const bad = checked.some((f) => f.crc && !f.crc.ok);
+  const partial = checked.some((f) => !f.crc);
+  put('check', bad ? 'CRC mismatch' : partial ? 'Short frame' : rx ? 'Both CRCs match' : 'TX CRC matches');
+  $('check').classList.toggle('warn', bad || partial);
+  put('fact', r.fact);
+  $('values').hidden = !r.words;
+  put('values', r.words ? r.words.map((w) => '0x' + hex(w, 4) + ' / ' + w).join('  ·  ') : '');
+  put('heading', card.title);
+  $('worlds').hidden = !example;
+  $('manual').hidden = !!example;
+  if (example) {
+    put('a', example.worlds[0]);
+    put('b', example.worlds[1]);
+    put('missing', example.missing);
+  } else {
+    put('limit', card.limit);
+    put('missing', card.next);
+  }
+}
+
+function show(i) {
+  active = (i + cases.length) % cases.length;
+  const c = cases[active];
+  display(c.input, c.previous, c);
+}
+
+for (const [i, c] of cases.entries()) {
+  const b = document.createElement('button');
+  const count = document.createElement('span');
+  count.textContent = num(i);
+  b.append(count, c.title);
+  b.onclick = () => show(i);
+  $('menu').append(b);
+  $('mobile').add(new Option(num(i) + ' · ' + c.title, i));
+}
+const manual = new Option('Local capture', '-1');
+manual.disabled = true;
+manual.hidden = true;
+$('mobile').add(manual);
+$('prev').onclick = () => show(active === -1 ? cases.length - 1 : active - 1);
+$('next').onclick = () => show(active + 1);
+$('mobile').onchange = (e) => show(Number(e.target.value));
+document.addEventListener('keydown', (e) => {
+  if ($('card').open || $('edit').open || e.target === $('mobile') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowLeft') $('prev').click();
+  if (e.key === 'ArrowRight') $('next').click();
+});
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+function optionsChanged() {
+  const none = $('none').checked;
+  $('windowWrap').hidden = !none;
+  $('ms').disabled = !none;
+  $('ms').required = none;
+  $('rxWrap').hidden = none;
+  $('rxIn').disabled = none;
+  $('timingWrap').hidden = none;
+  const time = !none && $('timing').checked;
+  $('timingFields').hidden = !time;
+  for (const id of ['baud', 'us']) {
+    $(id).disabled = !time;
+    $(id).required = time;
+  }
+}
+$('none').onchange = optionsChanged;
+$('timing').onchange = optionsChanged;
+$('input').oninput = () => { $('error').hidden = true; };
+$('paste').onclick = () => {
+  $('txIn').value = trace.tx;
+  $('none').checked = trace.rx === null;
+  $('rxIn').value = trace.rx ?? '';
+  $('ms').value = trace.windowMs ?? 120;
+  $('timing').checked = trace.baud !== undefined;
+  $('baud').value = trace.baud ?? 9600;
+  $('us').value = trace.gapUs ?? 3000;
+  $('error').hidden = true;
+  optionsChanged();
+  $('edit').showModal();
+  $('txIn').focus();
+};
+$('input').onsubmit = (e) => {
+  e.preventDefault();
+  const pair = { tx: $('txIn').value, rx: $('none').checked ? null : $('rxIn').value };
+  if (pair.rx === null) pair.windowMs = Number($('ms').value);
+  else if ($('timing').checked) {
+    pair.baud = Number($('baud').value);
+    pair.gapUs = Number($('us').value);
+  }
+  try {
+    analyze(pair);
+    active = -1;
+    display(pair);
+    $('edit').close();
+  } catch (err) {
+    put('error', err.message);
+    $('error').hidden = false;
+  }
+};
+
+$('showRule').onclick = () => {
+  const card = library[selected];
+  const { verify, cite } = reports[selected];
+  put('cardTitle', card.title);
+  put('evidence', card.evidence);
+  put('constraint', card.limit);
+  put('nextCheck', card.next);
+  put('ref', card.reference);
+  $('proof').replaceChildren();
+  for (const [name, val] of [
+    ['SEARCH · ' + verify.integrity, '"' + card.query + '"'],
+    ['RECEIPT', verify.receiptId],
+    ['IMAGE SHA256', cite.pack.byteSha256],
+    ['STATE ROOT', cite.pack.stateRoot],
+    ['BUNDLE SHA256', cite.bundleSha256],
+  ]) {
+    const b = document.createElement('b');
+    b.textContent = name;
+    $('proof').append(b, val);
+  }
+  put('raw', JSON.stringify(reports[selected], null, 2));
+  $('raw').hidden = true;
+  put('saved', 'Show verify / cite');
+  $('card').showModal();
+  $('card').scrollTop = 0;
+};
+$('saved').onclick = () => {
+  $('raw').hidden = !$('raw').hidden;
+  put('saved', $('raw').hidden ? 'Show verify / cite' : 'Hide verify / cite');
+  if (!$('raw').hidden) $('raw').scrollIntoView({ block: 'nearest' });
+};
+$('download').onclick = () => {
+  const a = document.createElement('a');
+  const link = URL.createObjectURL(new Blob([bundles[selected]], { type: 'application/json' }));
+  a.href = link;
+  a.download = selected + '.bundle.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(link), 3000);
+};
+show(0);
+
+</script>
+</body>
+</html>
